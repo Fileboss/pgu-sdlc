@@ -37,6 +37,7 @@ Settled in a grilling session on 2026-11-12. Goal: make personal AI-assisted pro
 - Per BACKLOG item: spec -> plan -> implement -> review -> commit, keeping only active modules. Releases are project-wide.
 - `/sdlc:next` advances `.sdlc/state.json` and runs the next phase. `gates` in `.sdlc.yml` says where the AI stops for approval: `commit` (default: once per item, before committing), `all` (every phase) or `none`. Push to `main`, release tags and data schema changes always need approval. Lightened before the first real test (2026-11-12): solo dev, one gate is enough.
 - `/sdlc:quick <slug>` starts an item that skips spec and plan: straight to implement → review → commit.
+- Scope rule (2026-11-16): 80/20 at project start only (scaffolding and first version, while BACKLOG's Done section is empty): the 20% of effort that gives 80% of the result, the rest written down as backlog items. From the first Done item on, 80/20 is set aside: each item is finished properly (edge cases, errors, tests) and kept small instead. No flag: BACKLOG.md is the boundary.
 - Programmable gates (mod) block only irreversible or outgoing actions (commit without review when `review` is on, push, tag); otherwise the phase is a reminder.
 
 ## Artefacts

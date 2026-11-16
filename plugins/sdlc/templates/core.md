@@ -9,6 +9,11 @@ Each BACKLOG.md item goes through these phases: {phases}. Releases are project-w
 
 {gates}
 
+## Scope: 80/20 at the start only
+
+- Project start (scaffolding and the first version, while BACKLOG.md's Done section is empty): apply 80/20. Aim for the 20% of effort that gives 80% of the result: the smallest working version of the core use case, defaults over configuration, edge cases and polish written down in BACKLOG.md instead of built.
+- Iterations (from the first Done item on): drop 80/20. Each item is finished properly: its edge cases, errors and tests are part of it, not a later item. Keep items small rather than half-done.
+
 ## Commands
 
 Use the Makefile entry points, never the underlying tools directly: `make dev`, `make test`, `make lint`, `make build`.
