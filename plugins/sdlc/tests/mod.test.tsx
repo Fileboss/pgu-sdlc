@@ -71,3 +71,13 @@ test('the band shows the 5-hour and weekly usage', async ($, on) => {
     await ui.unmount()
   }
 })
+
+test('a proposed item shows in the band until it starts', async ($, on) => {
+  project(on, { ...implementing, item: null, phase: null, proposed: 'export-csv' })
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...BAND, surface })
+    expect((await ui.find({ type: 'Text', text: /sdlc/ }))?.text).toBe(' sdlc · next: export-csv? · gates:commit')
+    await ui.unmount()
+  }
+})

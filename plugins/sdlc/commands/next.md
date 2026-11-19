@@ -1,16 +1,26 @@
 ---
-description: Approve the current phase and start the next one (the sdlc gate)
+description: Approve the current phase and start the next one (the sdlc gate); with nothing in progress, pick the next item
 argument-hint: "[item-slug to start a new item]"
 allowed-tools: Bash, Read, Edit, Write, Skill
 ---
 
 The user approves the current phase. Run from the project root:
 
-`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdlc.py" next` — or, when no item is in progress, `... next --item <slug>` with a short kebab-case slug for the item (from the arguments: $ARGUMENTS, or ask; `/sdlc:quick` for one that skips spec and plan). It updates `.sdlc/state.json` and prints the new phase. If it prints `done:`, move the item to "Done" in BACKLOG.md and stop.
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdlc.py" next` — or, to start a given item when none is in progress, `... next --item <slug>` with a short kebab-case slug (from the arguments: $ARGUMENTS; `/sdlc:quick` for one that skips spec and plan). It updates `.sdlc/state.json` and prints the new phase. If it prints `done:`, move the item to "Done" in BACKLOG.md, then pick the next item as below.
 
-When starting a new item, add it under "In progress" in BACKLOG.md, linking `docs/specs/<slug>/` when the spec module is on.
+## Picking the next item
 
-Then run the new phase, following AGENTS.md:
+When the script says no item is in progress or proposed (or right after `done:`), and no slug was given: read BACKLOG.md "To do", GLOSSARY.md and the recent history, and pick the single most relevant item now: what unblocks others, what the last item made possible or revealed, value for its size; while Done is empty, the first version. If the pr module is on, check the last PR is merged (`gh pr list --state open`) and that `main` is up to date. Then record it without starting it:
+
+`... next --propose <slug>`, adding `--quick` when it is small enough to skip spec and plan.
+
+Tell the user in a few lines which item and why, quick or full, and the runner-up; then stop. Their next `/sdlc:next` starts it (the script reads the proposal); naming another slug starts that one instead.
+
+When starting a new item, add it under "In progress" in BACKLOG.md (moving it from "To do"), linking `docs/specs/<slug>/` when the spec module is on.
+
+## Running the phase
+
+Run the new phase, following AGENTS.md:
 
 | Phase | Do |
 |---|---|

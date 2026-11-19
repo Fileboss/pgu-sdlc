@@ -411,9 +411,20 @@ def cmd_next(args):
     """Advance the current item to its next phase: the gate approval."""
     cfg = load_config()
     state = json.loads(read(STATE)) if os.path.exists(STATE) else {}
+    if args.propose:
+        # Pick the next item without starting it: the next approval starts it.
+        if state.get("phase"):
+            die("item {} is still in progress (phase {})".format(state["item"], state["phase"]))
+        state = {"item": None, "phase": None, "quick": False,
+                 "proposed": args.propose, "proposedQuick": args.quick}
+        write(STATE, json.dumps(state, indent=2) + "\n")
+        print("proposed: {}{}".format(args.propose, " (quick)" if args.quick else ""))
+        return
     if not state.get("phase"):
+        if not args.item and state.get("proposed"):
+            args.item, args.quick = state["proposed"], state.get("proposedQuick", False)
         if not args.item:
-            die("no item in progress; pass --item <slug> to start one")
+            die("no item in progress or proposed; pass --propose <slug> or --item <slug>")
         state = {"item": args.item, "phase": None, "quick": args.quick}
     order = item_phases(cfg, state)
     if state["phase"] is None:
@@ -491,6 +502,7 @@ def cmd_status(args):
             "item": state.get("item"),
             "phase": state.get("phase"),
             "quick": bool(state.get("quick")),
+            "proposed": state.get("proposed"),
         }))
         return
     print("profiles: " + (", ".join(cfg["profiles"]) or "none"))
@@ -499,6 +511,8 @@ def cmd_status(args):
     print("gates:    " + cfg["gates"])
     print("current:  {} / {}{}".format(state.get("item") or "no item", state.get("phase") or "idle",
                                       " (quick)" if state.get("quick") else ""))
+    if state.get("proposed"):
+        print("proposed: {}{}".format(state["proposed"], " (quick)" if state.get("proposedQuick") else ""))
 
 
 def main():
@@ -516,6 +530,7 @@ def main():
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("next")
     p.add_argument("--item")
+    p.add_argument("--propose")
     p.add_argument("--quick", action="store_true")
     p = sub.add_parser("lts")
     p.add_argument("runtime")

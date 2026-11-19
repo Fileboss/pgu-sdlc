@@ -27,7 +27,7 @@ Then run `/sdlc:init` in Claude Code.
 | `/sdlc:sync` | Regenerate `AGENTS.md` after editing `.sdlc.yml` |
 | `/sdlc:release [bump]` | Propose the semver bump and CHANGELOG entry, bump version files, then commit and tag on one approval (no push) |
 | `/sdlc:quick <slug>` | Start a small item that skips spec and plan |
-| `/sdlc:next [item]` | Gate approval: start an item or move it to its next phase, then run that phase |
+| `/sdlc:next [item]` | Gate approval: move the item to its next phase and run it; with nothing in progress, pick the most relevant BACKLOG item and say why, and the next `/sdlc:next` starts it (quick when small) |
 
 Vendored skills (Matt Pocock, MIT) are namespaced `sdlc:*`; see [plugins/sdlc/skills/VENDORED.md](plugins/sdlc/skills/VENDORED.md). `/sdlc:handoff` and `/sdlc:retro` are user-invoked.
 

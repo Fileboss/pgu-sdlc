@@ -7,6 +7,8 @@ export type Status = {
   phases: string[]
   item: string | null
   phase: string | null
+  // The item picked for next by `sdlc.py next --propose`, not started yet.
+  proposed?: string | null
 }
 
 declare module 'claude-code' {

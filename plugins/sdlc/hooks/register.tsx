@@ -73,7 +73,9 @@ export const register: Register = on => {
     if (s === null || e.props.hasSurvey) return next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
     const expanded = await read($, isExpanded)
-    const where = s.item ? `${s.item} · ${s.phase}${s.quick ? ' (quick)' : ''}` : 'no item'
+    const where = s.item
+      ? `${s.item} · ${s.phase}${s.quick ? ' (quick)' : ''}`
+      : s.proposed ? `next: ${s.proposed}?` : 'no item'
     const nextGates = ({ commit: 'all', all: 'none', none: 'commit' } as const)[s.gates]
     const usage = (await read($, limits)).map(limit => (
       <Text color={limit.percentUsed >= 95 ? 'error' : limit.percentUsed >= 80 ? 'warning' : undefined}
@@ -107,8 +109,9 @@ export const register: Register = on => {
         <Box>
           <Button key="gates" label={`Gates: ${s.gates} → ${nextGates}`}
             onPress={() => change($, ['set', 'gates', nextGates])} />
-          {s.item && (
-            <Button key="next" variant="primary" label={`Approve ${s.phase} → next`}
+          {(s.item || s.proposed) && (
+            <Button key="next" variant="primary"
+              label={s.item ? `Approve ${s.phase} → next` : `Start ${s.proposed}`}
               onPress={() => change($, ['next'])} />
           )}
         </Box>
