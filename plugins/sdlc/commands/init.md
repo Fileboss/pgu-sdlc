@@ -9,7 +9,7 @@ Set up the sdlc workflow in the current project. The user decides everything; pr
 1. If `.sdlc.yml` already exists, stop and point to `/sdlc:status` and `/sdlc:sync`.
 2. If this is not a git repository, run `git init -b main`.
 3. Look at the repo (lockfiles, build files) and propose stack profiles. Available profiles are the file names in `${CLAUDE_PLUGIN_ROOT}/profiles/`. A monorepo takes one `name:subdir` per part (`python-uv:apps/api`). Ask the user to confirm with AskUserQuestion. Arguments, if given: $ARGUMENTS
-4. Ask which optional modules to enable (multi-select): spec, plan, decisions, tdd, review, commit, release, ci, docker, pr, handoff, retro. Nothing is preselected; describe each in a few words.
+4. Ask which optional modules to enable (multi-select): spec, plan, tdd, review, commit, release, ci, docker, pr, handoff, retro. Nothing is preselected; describe each in a few words.
 5. Ask where the AI stops for approval: `commit` (once per item, before committing; the default and the right one for most projects), `all` (every phase) or `none`.
 6. Run from the project root:
    `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdlc.py" init --profiles <p1,p2> --modules <m1,m2> [--gates commit|all|none]`

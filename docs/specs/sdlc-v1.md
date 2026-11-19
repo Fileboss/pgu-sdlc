@@ -30,7 +30,8 @@ Settled in a grilling session on 2026-11-12. Goal: make personal AI-assisted pro
   - stop check `make lint test` (can be disabled);
   - `.github/workflows/security.yml`: Trivy filesystem scan of every lockfile (HIGH/CRITICAL with a fix fails the run) and gitleaks on the history, on push to `main`, on PRs and weekly; not a required check, which would block trunk-based pushes: a failure mails the owner;
   - `.github/dependabot.yml`: weekly PRs for the profile's ecosystem, GitHub Actions and the Docker base image. Actions are pinned by commit SHA (Node 20 runners are gone since 2026-09-16, so stale majors break).
-- Optional: `spec`, `plan`, `decisions`, `tdd`, `review`, `commit`, `release`, `ci`, `docker`, `pr`, `handoff`, `retro`.
+- `GLOSSARY.md` in core (2026-11-19, after Matt Pocock's own workflow): the project's dictionary, its domain terms plus the user's own words for them (`_User says_`), kept current in every phase; the spec phase always grills with `grill-with-docs`. This replaced the `decisions` module, dropped from older `.sdlc.yml` files. From the same video: the user drives the grilling (one question at a time, stop when aligned), feel questions go to `prototype`, `/compact` after the spec, ADRs proposed rather than written, few code comments, and retro turns review remarks into ratcheted lint rules first.
+- Optional: `spec`, `plan`, `tdd`, `review`, `commit`, `release`, `ci`, `docker`, `pr`, `handoff`, `retro`.
 
 ## Cycle
 

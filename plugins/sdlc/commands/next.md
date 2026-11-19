@@ -14,7 +14,7 @@ Then run the new phase, following AGENTS.md:
 
 | Phase | Do |
 |---|---|
-| spec | `sdlc:grilling` (or `sdlc:grill-with-docs` when the decisions module is on), then `sdlc:to-spec` |
+| spec | `sdlc:grill-with-docs`, then `sdlc:to-spec` |
 | plan | `sdlc:to-tickets` |
 | implement | Work the tickets frontier first, or the item itself without the plan module; use `sdlc:tdd` when the tdd module is on. `make lint test` must pass. |
 | review | the built-in `code-review` skill on the item's diff |

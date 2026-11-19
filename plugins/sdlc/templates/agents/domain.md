@@ -13,6 +13,19 @@ If they do not exist, proceed silently. `sdlc:domain-modeling` (reached through 
 
 When your output names a domain concept (ticket title, test name, refactor proposal), use the term as `GLOSSARY.md` defines it.
 
+## The user's words
+
+The glossary also maps the user's vocabulary. When the user names a concept with a word of their own (often French), keep the canonical English term and add the word under it, quoted, beside `_Avoid_`:
+
+```md
+**Component**:
+A reusable block placed on a model.
+_Avoid_: Widget, part
+_User says_: "brique", "composant"
+```
+
+Add or fix such entries the moment they come up, in any phase, without waiting for a grilling session.
+
 ## Flag ADR conflicts
 
 If your output contradicts an ADR, say so explicitly instead of silently overriding it: _Contradicts ADR-0007 (...), but worth reopening because..._

@@ -15,6 +15,7 @@ tags: [backlog, sdlc]
 
 ## Done
 
+- v0.10.0 — After Matt Pocock's own workflow: GLOSSARY.md in core (domain terms plus the user's own words, `_User says_`, kept current in every phase), spec always grills with `grill-with-docs`, `decisions` module folded into core; user-driven grilling, prototype for feel questions, `/compact` after spec, ADRs proposed not written, few code comments, retro turns review remarks into ratcheted lint rules.
 - v0.9.0 — Scope rule: 80/20 at project start only (while BACKLOG's Done is empty), then each item finished properly; recalled at the end of `/sdlc:init`.
 - v0.8.0 — Latest LTS everywhere: init looks up and pins Node, Java, Python (and Go via `go mod edit`) in version files that CI reads; AGENTS.md rule for runtimes, frameworks, tools and base images.
 - v0.7.0 — Security in core: Trivy + gitleaks workflow and Dependabot for every project, GitHub setup also turns on Dependabot alerts; all workflow actions pinned by SHA to current majors (Node 24). pgu-sdlc runs the same workflow.

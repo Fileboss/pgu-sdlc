@@ -29,9 +29,11 @@ BEGIN = "<!-- sdlc:begin (generated from .sdlc.yml, edit there then run /sdlc:sy
 END = "<!-- sdlc:end -->"
 
 MODULES = [
-    "spec", "plan", "decisions", "tdd", "review", "commit",
+    "spec", "plan", "tdd", "review", "commit",
     "release", "ci", "docker", "pr", "handoff", "retro",
 ]
+# Folded into core: dropped from an older .sdlc.yml instead of refused.
+RETIRED = {"decisions"}
 DEFAULTS = {"version": 1, "profiles": [], "modules": [], "gates": "commit", "stop_check": True}
 GATES = ("commit", "all", "none")
 TARGETS = ["dev", "test", "lint", "build"]
@@ -111,6 +113,7 @@ def load_config():
         cfg = dict(DEFAULTS, **parse_yaml(f.read()))
     if cfg["gates"] not in GATES:
         die("gates takes commit, all or none")
+    cfg["modules"] = [m for m in cfg["modules"] if m not in RETIRED]
     unknown = [m for m in cfg["modules"] if m not in MODULES]
     if unknown:
         die("unknown modules: " + ", ".join(unknown))
@@ -233,11 +236,9 @@ def ensure_lines(path, wanted):
 
 def render_agent_docs(cfg):
     # The vendored skills read their tracker and domain-doc layout from docs/agents/.
-    wanted = []
+    wanted = ["domain.md"]
     if {"spec", "plan"} & set(cfg["modules"]):
         wanted.append("issue-tracker.md")
-    if "decisions" in cfg["modules"]:
-        wanted.append("domain.md")
     for name in wanted:
         path = os.path.join("docs", "agents", name)
         if not os.path.exists(path):
