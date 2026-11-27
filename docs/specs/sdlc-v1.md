@@ -19,7 +19,7 @@ Settled in a grilling session on 2026-11-12. Goal: make personal AI-assisted pro
 
 - `.sdlc.yml` is the single source of truth: modules (à la carte, no presets, chosen by the user), stack profiles, gates, stop check.
 - `AGENTS.md` holds a generated block rendered from `.sdlc.yml`; the rest of the file is free. `CLAUDE.md` only imports it (`@AGENTS.md`).
-- `.sdlc/state.json` (committed) holds the current BACKLOG item and its phase, updated at phase transitions only.
+- `.sdlc/state.json` (committed) holds the current BACKLOG item and its phase, updated at phase transitions only. The commands are shortcuts: a hook puts the state before each user message so plain-language approvals and requests move it too, and code edits are refused outside implement, review and commit (2026-11-27).
 
 ## Modules
 

@@ -490,9 +490,23 @@ def cmd_lts(args):
     print(latest_lts(args.runtime))
 
 
+def status_line(cfg, state):
+    """The one line the UserPromptSubmit hook puts before every user message."""
+    if state.get("phase"):
+        where = "item {}, phase {}{}".format(state["item"], state["phase"], " (quick)" if state.get("quick") else "")
+    else:
+        where = "no item in progress"
+        if state.get("proposed"):
+            where += ", proposed {}{}".format(state["proposed"], " (quick)" if state.get("proposedQuick") else "")
+    return "sdlc: {}; phases {}; gates {}.".format(where, " -> ".join(item_phases(cfg, state)), cfg["gates"])
+
+
 def cmd_status(args):
     cfg = load_config()
     state = json.loads(read(STATE)) if os.path.exists(STATE) else {}
+    if args.line:
+        print(status_line(cfg, state))
+        return
     if args.json:
         print(json.dumps({
             "modules": cfg["modules"],
@@ -528,6 +542,7 @@ def main():
     p.add_argument("key")
     p = sub.add_parser("status")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--line", action="store_true")
     p = sub.add_parser("next")
     p.add_argument("--item")
     p.add_argument("--propose")
