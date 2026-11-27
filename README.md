@@ -26,6 +26,7 @@ Then run `/sdlc:init` in Claude Code.
 | `/sdlc:status` | Show configuration, phases and the current item |
 | `/sdlc:sync` | Regenerate `AGENTS.md` after editing `.sdlc.yml` |
 | `/sdlc:release [bump]` | Propose the semver bump and CHANGELOG entry, bump version files, then commit and tag on one approval (no push) |
+| `/sdlc:glossary [area]` | Review GLOSSARY.md against the code and docs (synonyms, missing and stale terms), grill on the gaps, write the settled terms, add code renames to BACKLOG.md; for projects that adopted sdlc late |
 | `/sdlc:quick <slug>` | Start a small item that skips spec and plan |
 | `/sdlc:next [item]` | Gate approval: move the item to its next phase and run it; with nothing in progress, pick the most relevant BACKLOG item and say why, and the next `/sdlc:next` starts it (quick when small) |
 

@@ -21,7 +21,7 @@ Each BACKLOG.md item goes through these phases: {phases}. Releases are project-w
 ## Project language (GLOSSARY.md)
 
 - GLOSSARY.md is the project's dictionary: its domain terms and the user's own words for them. The language becomes the data model and the code's names, so settle it first; between candidate terms, prefer the one the user naturally says and test them on concrete sentences. Use its terms in code, tests, tickets and commits; when the user says one of their words, read it as the term it maps to.
-- Keep it current in every phase, quick items included: when a term gets settled, renamed, or the user calls a concept by a word of their own (often French), fix the entry right then, in the format of `sdlc:domain-modeling` (see `docs/agents/domain.md`). Create the file with its first term.
+- Keep it current in every phase, quick items included: when a term gets settled, renamed, or the user calls a concept by a word of their own (often French), fix the entry right then, in the format of `sdlc:domain-modeling` (see `docs/agents/domain.md`). Create the file with its first term. `/sdlc:glossary` reviews it against the code and docs on request.
 - ADRs in `docs/adr/` only for a decision that is hard to reverse, surprising without context and a real trade-off: propose one, write it on the user's yes.
 
 ## Commands
