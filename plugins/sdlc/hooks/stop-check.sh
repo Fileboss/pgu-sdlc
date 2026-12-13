@@ -1,6 +1,6 @@
 #!/bin/sh
-# Stop hook: the agent may not finish on a red tree (lint and test, through
-# the project's runner: `make lint test`, or the mise tasks).
+# Stop hook: the agent may not finish on a red tree: the project's check
+# (`check` in .sdlc.yml; by default lint then test through the runner).
 # Exit 2 sends the failure back to the agent instead of ending the turn.
 # `stop_hook_active` is set when the agent is already continuing because of
 # this hook; letting that stop through avoids an endless fix-and-retry loop.
@@ -15,13 +15,8 @@ fi
 cd "$root" || exit 0
 [ "$(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdlc.py" get stop_check)" = "true" ] || exit 0
 [ "$(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdlc.py" get stage)" = "mockup" ] && exit 0
-if [ "$(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdlc.py" get runner)" = "mise" ]; then
-  [ -f mise.toml ] || exit 0
-  check='mise run lint && mise run test'
-else
-  [ -f Makefile ] || exit 0
-  check='make lint test'
-fi
+[ -f Makefile ] || [ -f mise.toml ] || exit 0
+check=$(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdlc.py" status --json | jq -r '.check')
 # Spec and plan phases produce documents only.
 case "$(jq -r '.phase // empty' .sdlc/state.json 2>/dev/null)" in
   spec | plan) exit 0 ;;

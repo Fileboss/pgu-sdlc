@@ -5,6 +5,8 @@ export type Status = {
   // How far along the project is; mockup has no items and gates 'none'.
   stage: 'mockup' | 'v0' | 'product'
   runner: 'make' | 'mise'
+  // What the stop check and CI run before work is done.
+  check: string
   gates: 'commit' | 'all' | 'none'
   quick: boolean
   phases: string[]

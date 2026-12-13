@@ -23,7 +23,7 @@ Stack profiles: {profiles}. Active modules: {modules}.
 - Git: trunk-based on `main` unless the `pr` module is active. Pushing to `main` needs the user's explicit request; other branches may be pushed.
 - Comments only for a why the code cannot show. A workaround that needs a comment is a design to fix; a lasting why goes to an ADR. Never leave notes for a future session in code.
 - Never read or write `.env` files; `.env.example` is the committed template.
-- Versions: when creating the project or adding a runtime, framework, tool or Docker base image, take the most recent LTS (the most recent stable release where there is no LTS: Python, Go, Rust). Look it up online, never from memory: memory is out of date. The runtime is pinned in its version file (`.nvmrc`, `.python-version`, `.java-version`, the `go` line of `go.mod`), which CI reads; keep Docker base images and `engines` fields in line with it.
+- Versions: when creating the project or adding a runtime, framework, tool or Docker base image, take the most recent LTS (the most recent stable release where there is no LTS: Python, Go, Rust). Look it up online, never from memory: memory is out of date. {pinning}; keep Docker base images and `engines` fields in line with it.
 - Security: `.github/workflows/security.yml` (Trivy on dependencies, gitleaks on the history) must stay green. Fix a HIGH or CRITICAL finding by updating the dependency; merge Dependabot's weekly PRs rather than letting them pile up. GitHub Actions are pinned by commit, with the version in a comment.
 
 ## Docs for humans (read in Obsidian)

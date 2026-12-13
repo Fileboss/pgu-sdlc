@@ -22,7 +22,7 @@ Then run `/sdlc:init` in Claude Code.
 
 | Command | Effect |
 |---|---|
-| `/sdlc:init` | Choose stack profiles, modules, gates, stage and runner (make or mise); generate `.sdlc.yml`, `AGENTS.md`, `CLAUDE.md`, `Makefile` or `mise.toml`, `BACKLOG.md`; optionally protect `main` and turn on Dependabot alerts |
+| `/sdlc:init` | Choose stack profiles, modules, gates, stage, runner (make or mise) and check command; generate `.sdlc.yml`, `AGENTS.md`, `CLAUDE.md`, `Makefile` or `mise.toml`, `BACKLOG.md`; optionally protect `main` and turn on Dependabot alerts |
 | `/sdlc:status` | Show configuration, stage, phases and the current item |
 | `/sdlc:stage [stage]` | Show or change the project stage: `mockup` (front-end demo, all mocked, no cycle), `v0` (road to the first version: fast, minimal tests, no migrations), `product` (everything the modules ask); each move does its transition work (mocks become BACKLOG items, baseline migration) |
 | `/sdlc:sync` | Regenerate `AGENTS.md` after editing `.sdlc.yml` |

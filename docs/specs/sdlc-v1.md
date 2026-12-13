@@ -66,11 +66,15 @@ Human docs (`docs/**`, BACKLOG, CHANGELOG, GLOSSARY, README; not AGENTS/CLAUDE) 
 
 ## Task runner
 
-The entry points live in a Makefile (`runner: make`, the default: nothing to install) or in `mise.toml` tasks (`runner: mise`, added 2026-12-13 for a user who likes mise). Both are rendered from the same profile commands and written once, then the user's. With mise, the runtime versions stay in the version files below, which mise is told to read (`idiomatic_version_file_enable_tools`), so there is one source; `[tools]` stays empty. CI keeps the profiles' setup steps and adds `jdx/mise-action` with `install: false` to run the tasks. A local `mise.toml` must be trusted once (`mise trust`, run by init); the action trusts the checkout.
+The entry points live in a Makefile (`runner: make`, the default: nothing to install) or in `mise.toml` tasks (`runner: mise`, added 2026-12-13 for a user who likes mise). Both are rendered from the same profile commands and written once, then the user's. With mise, `[tools]` pins the runtimes (latest LTS at init) instead of the version files below, so there is still one source; CI installs them with `jdx/mise-action` and keeps only the profiles' dependency steps. A local `mise.toml` must be trusted once (`mise trust`, run by init); the action trusts the checkout.
+
+`check` in `.sdlc.yml` is what the stop check, CI and AGENTS.md run before work is done; empty, it is lint then test through the runner. It exists for projects that come with their own aggregate task (`mise run verify`).
+
+Adopting an existing project (tried on a SvelteKit + Quarkus monorepo with its own mise.toml): sdlc never adds a second source of what the project already defines. Its runner file and its pins are kept; a lint or format config under another name (`prettier.config.js`, `.eslintrc.*`) is reported, not doubled; a workspace member's dependencies are scanned and installed from the workspace root, where the lockfile is.
 
 ## Stack profiles
 
-`sveltekit-pnpm`, `node-ts-pnpm`, `python-uv`, `java-spring-maven`, `rust-cargo`, `go`. Several per project for monorepos (`name:subdir`).
+`sveltekit-pnpm`, `node-ts-pnpm`, `python-uv`, `java-spring-maven`, `java-quarkus-maven`, `rust-cargo`, `go`. Several per project for monorepos (`name:subdir`).
 
 Every runtime starts on the most recent LTS (most recent stable where none exists), looked up online at init (`sdlc.py lts`: nodejs.org, Adoptium, endoflife.date, go.dev) and pinned to its major or minor in the file CI reads: `.nvmrc`, `.python-version`, `.java-version`, `go.mod`. Rust follows stable. The same rule applies to frameworks, tools and Docker base images, written in AGENTS.md.
 

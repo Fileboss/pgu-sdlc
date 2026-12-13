@@ -1,0 +1,7 @@
+# Quarkus with the Maven wrapper.
+dev: ./mvnw quarkus:dev
+test: ./mvnw -B test
+lint: ./mvnw -B -q -DskipTests verify
+build: ./mvnw -B package -DskipTests
+dependabot: maven
+runtime: java
