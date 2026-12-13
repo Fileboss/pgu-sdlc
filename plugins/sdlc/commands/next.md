@@ -10,9 +10,9 @@ The user approves the current phase. Run from the project root:
 
 ## Picking the next item
 
-When the script says no item is in progress or proposed (or right after `done:`), and no slug was given: read BACKLOG.md "To do", GLOSSARY.md and the recent history, and pick the single most relevant item now: what unblocks others, what the last item made possible or revealed, value for its size; while Done is empty, the first version. If the pr module is on, check the last PR is merged (`gh pr list --state open`) and that `main` is up to date. Then record it without starting it:
+When the script says no item is in progress or proposed (or right after `done:`), and no slug was given: read BACKLOG.md "To do", GLOSSARY.md and the recent history, and pick the single most relevant item now: what unblocks others, what the last item made possible or revealed, value for its size; in the v0 stage, the first version. In the mockup stage there are no items: the script refuses, so say so and point to `/sdlc:stage v0`. If the pr module is on, check the last PR is merged (`gh pr list --state open`) and that `main` is up to date. Then record it without starting it:
 
-`... next --propose <slug>`, adding `--quick` when it is small enough to skip spec and plan.
+`... next --propose <slug>`, adding `--quick` when it is small enough to skip spec and plan (in the v0 stage, unless it is large).
 
 Tell the user in a few lines which item and why, quick or full, and the runner-up; then stop. Their next `/sdlc:next` starts it (the script reads the proposal); naming another slug starts that one instead.
 

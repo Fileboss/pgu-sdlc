@@ -8,12 +8,12 @@ too. Standard library only: macOS ships Python 3.9 without PyYAML, so .sdlc.yml
 stays a flat subset of YAML (scalars and lists) parsed below.
 
 Usage:
-  sdlc.py init --profiles python-uv[:dir],... --modules spec,plan,... [--gates commit|all|none] [--force]
+  sdlc.py init --profiles python-uv[:dir],... --modules spec,plan,... [--gates commit|all|none] [--stage mockup|v0|product] [--force]
   sdlc.py render
   sdlc.py get <key>
   sdlc.py status [--json]
   sdlc.py next [--item <slug> [--quick]]
-  sdlc.py set modules|gates|stop_check <value>
+  sdlc.py set modules|gates|stop_check|stage <value>
   sdlc.py bump X.Y.Z
   sdlc.py lts node|java|python|go
 """
@@ -34,8 +34,17 @@ MODULES = [
 ]
 # Folded into core: dropped from an older .sdlc.yml instead of refused.
 RETIRED = {"decisions"}
-DEFAULTS = {"version": 1, "profiles": [], "modules": [], "gates": "commit", "stop_check": True}
+# A project without a stage key predates stages: it keeps its full workflow.
+DEFAULTS = {"version": 1, "profiles": [], "modules": [], "gates": "commit", "stop_check": True, "stage": "product"}
 GATES = ("commit", "all", "none")
+# How far along the project is. The modules are the target workflow; the stage
+# masks the part of it that does not apply yet, without rewriting the list.
+STAGES = ("mockup", "v0", "product")
+STAGE_DROPS = {
+    "mockup": {"spec", "plan", "tdd", "review", "commit", "release", "ci", "docker", "retro"},
+    "v0": {"tdd"},
+    "product": set(),
+}
 TARGETS = ["dev", "test", "lint", "build"]
 
 
@@ -96,6 +105,8 @@ def dump_config(cfg):
         "gates: {gates}\n"
         "# Run `make lint test` before the AI ends a turn.\n"
         "stop_check: {stop_check}\n"
+        "# Project stage: mockup (front-end demo, no cycle), v0 (road to the first version), product.\n"
+        "stage: {stage}\n"
     ).format(
         version=cfg["version"],
         profiles=lst(cfg["profiles"]),
@@ -103,6 +114,7 @@ def dump_config(cfg):
         modules=lst(cfg["modules"]),
         gates=cfg["gates"],
         stop_check=str(cfg["stop_check"]).lower(),
+        stage=cfg["stage"],
     )
 
 
@@ -113,6 +125,8 @@ def load_config():
         cfg = dict(DEFAULTS, **parse_yaml(f.read()))
     if cfg["gates"] not in GATES:
         die("gates takes commit, all or none")
+    if cfg["stage"] not in STAGES:
+        die("stage takes mockup, v0 or product")
     cfg["modules"] = [m for m in cfg["modules"] if m not in RETIRED]
     unknown = [m for m in cfg["modules"] if m not in MODULES]
     if unknown:
@@ -146,8 +160,20 @@ def write(path, text):
         f.write(text)
 
 
+def active_modules(cfg):
+    """The modules that apply at the project's stage."""
+    return [m for m in cfg["modules"] if m not in STAGE_DROPS[cfg["stage"]]]
+
+
+def gates(cfg):
+    """Mockup has no items, so nothing to stop at."""
+    return "none" if cfg["stage"] == "mockup" else cfg["gates"]
+
+
 def phases(cfg):
-    mods = cfg["modules"]
+    if cfg["stage"] == "mockup":
+        return []
+    mods = active_modules(cfg)
     return ([p for p in ("spec", "plan") if p in mods] + ["implement"]
             + (["review"] if "review" in mods else []) + ["commit"])
 
@@ -161,16 +187,27 @@ def item_phases(cfg, state):
 def render_block(cfg):
     templates = os.path.join(PLUGIN_ROOT, "templates")
     profiles = ", ".join(cfg["profiles"]) or "none"
-    gates = read(os.path.join(templates, "gates-" + cfg["gates"] + ".md"))
+    active = active_modules(cfg)
+    cycle = ""
+    if cfg["stage"] != "mockup":
+        cycle = read(os.path.join(templates, "cycle.md")).format(
+            phases=" -> ".join(phases(cfg)),
+            gates=read(os.path.join(templates, "gates-" + cfg["gates"] + ".md")).strip(),
+        ).strip()
+    dropped = [m for m in cfg["modules"] if m not in active]
+    modules = ", ".join(active) or "none"
+    if dropped:
+        modules += " (waiting for a later stage: {})".format(", ".join(dropped))
     core = read(os.path.join(templates, "core.md")).format(
         profiles=profiles,
-        modules=", ".join(cfg["modules"]) or "none",
-        phases=" -> ".join(phases(cfg)),
-        gates=gates.strip(),
+        modules=modules,
+        stage=read(os.path.join(templates, "stage-" + cfg["stage"] + ".md")).strip(),
+        cycle=cycle,
     )
+    core = core.replace("\n\n\n\n", "\n\n")
     parts = [core.strip()]
     for mod in MODULES:
-        if mod in cfg["modules"]:
+        if mod in active:
             parts.append(read(os.path.join(templates, "modules", mod + ".md")).strip())
     return BEGIN + "\n" + "\n\n".join(parts) + "\n" + END
 
@@ -390,6 +427,7 @@ def cmd_init(args):
     cfg["profiles"] = [p for p in args.profiles.split(",") if p]
     cfg["modules"] = [m for m in args.modules.split(",") if m]
     cfg["gates"] = args.gates
+    cfg["stage"] = args.stage
     write(CONFIG, dump_config(cfg))
     render(load_config())
 
@@ -410,6 +448,8 @@ def cmd_get(args):
 def cmd_next(args):
     """Advance the current item to its next phase: the gate approval."""
     cfg = load_config()
+    if cfg["stage"] == "mockup":
+        die("the mockup stage has no items; /sdlc:stage v0 starts the cycle")
     state = json.loads(read(STATE)) if os.path.exists(STATE) else {}
     if args.propose:
         # Pick the next item without starting it: the next approval starts it.
@@ -452,9 +492,18 @@ def cmd_set(args):
             die("stop_check takes true or false")
         cfg["stop_check"] = args.value == "true"
     elif args.key == "gates":
+        if args.value not in GATES:
+            die("gates takes commit, all or none")
         cfg["gates"] = args.value
+    elif args.key == "stage":
+        if args.value not in STAGES:
+            die("stage takes mockup, v0 or product")
+        state = json.loads(read(STATE)) if os.path.exists(STATE) else {}
+        if args.value == "mockup" and state.get("phase"):
+            die("item {} is still in progress (phase {}); finish it before mockup".format(state["item"], state["phase"]))
+        cfg["stage"] = args.value
     else:
-        die("set takes modules, gates or stop_check")
+        die("set takes modules, gates, stop_check or stage")
     write(CONFIG, dump_config(cfg))
     render(load_config())
 
@@ -492,13 +541,17 @@ def cmd_lts(args):
 
 def status_line(cfg, state):
     """The one line the UserPromptSubmit hook puts before every user message."""
+    if cfg["stage"] == "mockup":
+        return ("sdlc: stage mockup: front-end demo, everything mocked, no items, no tests; "
+                "commit freely; /sdlc:stage changes the stage on the user's word.")
     if state.get("phase"):
         where = "item {}, phase {}{}".format(state["item"], state["phase"], " (quick)" if state.get("quick") else "")
     else:
         where = "no item in progress"
         if state.get("proposed"):
             where += ", proposed {}{}".format(state["proposed"], " (quick)" if state.get("proposedQuick") else "")
-    return "sdlc: {}; phases {}; gates {}.".format(where, " -> ".join(item_phases(cfg, state)), cfg["gates"])
+    return "sdlc: stage {}; {}; phases {}; gates {}.".format(
+        cfg["stage"], where, " -> ".join(item_phases(cfg, state)), cfg["gates"])
 
 
 def cmd_status(args):
@@ -511,7 +564,8 @@ def cmd_status(args):
         print(json.dumps({
             "modules": cfg["modules"],
             "allModules": MODULES,
-            "gates": cfg["gates"],
+            "stage": cfg["stage"],
+            "gates": gates(cfg),
             "phases": item_phases(cfg, state),
             "item": state.get("item"),
             "phase": state.get("phase"),
@@ -520,9 +574,12 @@ def cmd_status(args):
         }))
         return
     print("profiles: " + (", ".join(cfg["profiles"]) or "none"))
-    print("modules:  " + (", ".join(cfg["modules"]) or "none"))
+    print("stage:    " + cfg["stage"])
+    waiting = [m for m in cfg["modules"] if m not in active_modules(cfg)]
+    print("modules:  " + (", ".join(cfg["modules"]) or "none")
+          + (" (not at this stage: {})".format(", ".join(waiting)) if waiting else ""))
     print("phases:   " + " -> ".join(item_phases(cfg, state)))
-    print("gates:    " + cfg["gates"])
+    print("gates:    " + gates(cfg))
     print("current:  {} / {}{}".format(state.get("item") or "no item", state.get("phase") or "idle",
                                       " (quick)" if state.get("quick") else ""))
     if state.get("proposed"):
@@ -536,6 +593,7 @@ def main():
     p.add_argument("--profiles", required=True)
     p.add_argument("--modules", default="")
     p.add_argument("--gates", default="commit", choices=GATES)
+    p.add_argument("--stage", default="product", choices=STAGES)
     p.add_argument("--force", action="store_true")
     sub.add_parser("render")
     p = sub.add_parser("get")

@@ -76,6 +76,9 @@ export const register: Register = on => {
     const where = s.item
       ? `${s.item} · ${s.phase}${s.quick ? ' (quick)' : ''}`
       : s.proposed ? `next: ${s.proposed}?` : 'no item'
+    // Product is the usual stage, so only the earlier ones are named.
+    const stage = s.stage && s.stage !== 'product' ? `${s.stage} · ` : ''
+    const summary = s.stage === 'mockup' ? 'mockup' : `${stage}${where} · gates:${s.gates}`
     const nextGates = ({ commit: 'all', all: 'none', none: 'commit' } as const)[s.gates]
     const usage = (await read($, limits)).map(limit => (
       <Text color={limit.percentUsed >= 95 ? 'error' : limit.percentUsed >= 80 ? 'warning' : undefined}
@@ -89,7 +92,7 @@ export const register: Register = on => {
     const line = (
       <Box>
         {toggle}
-        <Text dimColor> sdlc · {where} · gates:{s.gates}</Text>
+        <Text dimColor> sdlc · {summary}</Text>
         {usage}
       </Box>
     )

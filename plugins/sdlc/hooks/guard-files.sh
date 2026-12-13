@@ -3,7 +3,8 @@
 # - No file tool may open a .env file; .env.example is the committed template.
 # - Code is edited only within an item past spec and plan, so the work and
 #   .sdlc/state.json never drift apart. Docs and sdlc's own files stay free,
-#   as in stop-check.sh; files outside the project are not ours to gate.
+#   as in stop-check.sh; files outside the project are not ours to gate. The
+#   mockup stage has no items, so its code is free too.
 input=$(cat)
 root=${CLAUDE_PROJECT_DIR:-$(printf '%s' "$input" | jq -r '.cwd // "."')}
 [ -f "$root/.sdlc.yml" ] || exit 0
@@ -24,6 +25,7 @@ esac
 case "$rel" in
   *.md | docs/* | .sdlc* | .gitignore | Makefile) exit 0 ;;
 esac
+grep -Eq '^stage:[[:space:]]*mockup\b' "$root/.sdlc.yml" && exit 0
 state=$(cat "$root/.sdlc/state.json" 2>/dev/null)
 phase=$(printf '%s' "$state" | jq -r '.phase // empty' 2>/dev/null)
 case "$phase" in

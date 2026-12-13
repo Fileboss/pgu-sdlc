@@ -3,7 +3,8 @@
 # Exit 2 sends the failure back to the agent instead of ending the turn.
 # `stop_hook_active` is set when the agent is already continuing because of
 # this hook; letting that stop through avoids an endless fix-and-retry loop.
-# Disabled with `stop_check: false` in .sdlc.yml (slow builds).
+# Disabled with `stop_check: false` in .sdlc.yml (slow builds), and in the
+# mockup stage, which has no tests.
 input=$(cat)
 root=${CLAUDE_PROJECT_DIR:-$(printf '%s' "$input" | jq -r '.cwd // "."')}
 [ -f "$root/.sdlc.yml" ] && [ -f "$root/Makefile" ] || exit 0
@@ -12,6 +13,7 @@ if [ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false')" = "true" ]; 
 fi
 cd "$root" || exit 0
 [ "$(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdlc.py" get stop_check)" = "true" ] || exit 0
+[ "$(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sdlc.py" get stage)" = "mockup" ] && exit 0
 # Spec and plan phases produce documents only.
 case "$(jq -r '.phase // empty' .sdlc/state.json 2>/dev/null)" in
   spec | plan) exit 0 ;;

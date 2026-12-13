@@ -18,6 +18,7 @@ function project(on: any, status: object | null, rateLimits: object[] = []) {
 const implementing = {
   modules: ['spec', 'review'],
   allModules: ['spec', 'review', 'tdd'],
+  stage: 'product',
   gates: 'commit',
   quick: false,
   phases: ['spec', 'implement', 'review', 'commit'],
@@ -70,6 +71,24 @@ test('the band shows the 5-hour and weekly usage', async ($, on) => {
     expect((await ui.find({ type: 'Text', text: /week/ }))?.text).toBe(' · week 86%')
     await ui.unmount()
   }
+})
+
+test('the band names an early stage', async ($, on) => {
+  project(on, { ...implementing, stage: 'v0' })
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /sdlc/ }))?.text).toBe(' sdlc · v0 · session-cookie · implement · gates:commit')
+  await ui.unmount()
+})
+
+test('in mockup the band says so and commits pass', async ($, on) => {
+  project(on, { ...implementing, stage: 'mockup', gates: 'none', phases: [], item: null, phase: null })
+  await $.session.start({ cwd: '/p', surface: 'desktop', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /sdlc/ }))?.text).toBe(' sdlc · mockup')
+  await ui.unmount()
+  const ran: any = await $.tool.call({ tool: 'Bash', command: 'git commit -m "Mockup: add home"' })
+  expect(ran.deny).toBe(undefined)
 })
 
 test('a proposed item shows in the band until it starts', async ($, on) => {

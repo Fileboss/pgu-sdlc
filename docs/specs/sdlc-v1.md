@@ -39,7 +39,17 @@ Settled in a grilling session on 2026-11-12. Goal: make personal AI-assisted pro
 - `/sdlc:next` advances `.sdlc/state.json` and runs the next phase. `gates` in `.sdlc.yml` says where the AI stops for approval: `commit` (default: once per item, before committing), `all` (every phase) or `none`. Push to `main`, release tags and data schema changes always need approval. Lightened before the first real test (2026-11-12): solo dev, one gate is enough.
 - `/sdlc:quick <slug>` starts an item that skips spec and plan: straight to implement → review → commit.
 - `/sdlc:next` with nothing in progress (after a merged PR, say) picks the most relevant BACKLOG item, says why, and records it (`next --propose <slug> [--quick]`) without starting it; the next `/sdlc:next` starts it. The band shows `next: <slug>?` meanwhile.
-- Scope rule (2026-11-16): 80/20 at project start only (scaffolding and first version, while BACKLOG's Done section is empty): the 20% of effort that gives 80% of the result, the rest written down as backlog items. From the first Done item on, 80/20 is set aside: each item is finished properly (edge cases, errors, tests) and kept small instead. No flag: BACKLOG.md is the boundary.
+- Scope rule (2026-11-16): 80/20 at project start only, then each item finished properly (edge cases, errors, tests) and kept small. The boundary was BACKLOG's empty Done section until stages made it explicit (below).
+
+## Stages
+
+Added 2026-12-13. Within one project, the right amount of process changes over time, beyond the modules chosen at init. `stage` in `.sdlc.yml` (`mockup | v0 | product`) is project-wide; "phase" stays the word for an item's steps. The modules are the target workflow and the stage masks what does not apply yet, so moving on needs no reconfiguration.
+
+- `mockup`: a front-end demo as fast as possible to validate screens. Front end only, everything else mocked under one `mocks/` folder; no items, phases or gates (the code-edit guard and the stop check are off, `next` refuses), no tests, commits free as `Mockup: ...`. Modules masked: all but `pr` and `handoff`.
+- `v0`, the road to the first version: front, back and hardening, built 80/20. Quick items by default, smoke tests only (`tdd` masked), light review, schema changed in place with no migrations.
+- `product`: clear features on a stable base, everything the modules ask for; schema changes are migrations. A config without `stage` reads as `product`, so existing projects are unchanged.
+- The stage changes only on the user's word, through `/sdlc:stage`, which does the transition work: mockup → v0 turns the mocks into BACKLOG items; v0 → product writes the baseline migration, lists missing tests on the main paths, offers the first release. Going back is allowed (a front-only stretch for a new feature), mocks confined to that feature.
+- The guardrails hold at every stage. The band names the stage before product; the state line before each user message always carries it.
 - Programmable gates (mod) block only irreversible or outgoing actions (commit without review when `review` is on, push, tag); otherwise the phase is a reminder.
 
 ## Artefacts
