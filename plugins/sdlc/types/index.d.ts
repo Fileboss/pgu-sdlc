@@ -4,6 +4,7 @@ export type Status = {
   allModules: string[]
   // How far along the project is; mockup has no items and gates 'none'.
   stage: 'mockup' | 'v0' | 'product'
+  runner: 'make' | 'mise'
   gates: 'commit' | 'all' | 'none'
   quick: boolean
   phases: string[]

@@ -23,7 +23,7 @@ case "$path" in
   *) rel=$path ;;
 esac
 case "$rel" in
-  *.md | docs/* | .sdlc* | .gitignore | Makefile) exit 0 ;;
+  *.md | docs/* | .sdlc* | .gitignore | Makefile | mise.toml) exit 0 ;;
 esac
 grep -Eq '^stage:[[:space:]]*mockup\b' "$root/.sdlc.yml" && exit 0
 state=$(cat "$root/.sdlc/state.json" 2>/dev/null)

@@ -27,7 +27,7 @@
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/stop-check.sh\"",
             "timeout": 300,
-            "statusMessage": "sdlc: running make lint test"
+            "statusMessage": "sdlc: running lint and test"
           }
         ]
       }

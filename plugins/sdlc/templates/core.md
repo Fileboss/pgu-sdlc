@@ -14,8 +14,7 @@ Stack profiles: {profiles}. Active modules: {modules}.
 
 ## Commands
 
-Use the Makefile entry points, never the underlying tools directly: `make dev`, `make test`, `make lint`, `make build`.
-Run `make lint test` before declaring work done (not in the mockup stage).
+{commands}
 
 ## Conventions
 

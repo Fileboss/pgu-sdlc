@@ -2,7 +2,7 @@
 
 A modular AI SDLC for personal projects, shipped as a Claude Code plugin (`sdlc`) from this marketplace repo.
 
-Each project picks its modules à la carte in `.sdlc.yml`; the plugin renders `AGENTS.md`, a uniform `Makefile` and guardrails from it. Every project gets a security workflow (Trivy on dependencies, gitleaks on secrets; push, PR and weekly) and weekly Dependabot updates. TypeScript projects get the same ESLint and Prettier config, and human docs are written for Obsidian (and can be symlinked into the vault). See [docs/specs/sdlc-v1.md](docs/specs/sdlc-v1.md) for the design.
+Each project picks its modules à la carte in `.sdlc.yml`; the plugin renders `AGENTS.md`, uniform entry points (`dev`, `test`, `lint`, `build`, in a `Makefile` or as [mise](https://mise.jdx.dev) tasks) and guardrails from it. Every project gets a security workflow (Trivy on dependencies, gitleaks on secrets; push, PR and weekly) and weekly Dependabot updates. TypeScript projects get the same ESLint and Prettier config, and human docs are written for Obsidian (and can be symlinked into the vault). See [docs/specs/sdlc-v1.md](docs/specs/sdlc-v1.md) for the design.
 
 ## Install
 
@@ -22,7 +22,7 @@ Then run `/sdlc:init` in Claude Code.
 
 | Command | Effect |
 |---|---|
-| `/sdlc:init` | Choose stack profiles, modules, gates and stage; generate `.sdlc.yml`, `AGENTS.md`, `CLAUDE.md`, `Makefile`, `BACKLOG.md`; optionally protect `main` and turn on Dependabot alerts |
+| `/sdlc:init` | Choose stack profiles, modules, gates, stage and runner (make or mise); generate `.sdlc.yml`, `AGENTS.md`, `CLAUDE.md`, `Makefile` or `mise.toml`, `BACKLOG.md`; optionally protect `main` and turn on Dependabot alerts |
 | `/sdlc:status` | Show configuration, stage, phases and the current item |
 | `/sdlc:stage [stage]` | Show or change the project stage: `mockup` (front-end demo, all mocked, no cycle), `v0` (road to the first version: fast, minimal tests, no migrations), `product` (everything the modules ask); each move does its transition work (mocks become BACKLOG items, baseline migration) |
 | `/sdlc:sync` | Regenerate `AGENTS.md` after editing `.sdlc.yml` |
@@ -51,7 +51,7 @@ The modules in `.sdlc.yml` are the project's target workflow; `stage` holds back
 |---|---|---|---|
 | Items and gates | none, code edits free | quick by default | as configured |
 | Scope | front end only, back end mocked | front, back, hardening; 80/20 | each item finished properly |
-| Tests and stop check | none | a few smoke tests, `make lint test` | `tdd` when on |
+| Tests and stop check | none | a few smoke tests, lint and test | `tdd` when on |
 | Review | off | light (`code-review` at low effort) | full |
 | Data schema | mocks | changed in place, no migrations | migrations, with approval |
 
@@ -68,7 +68,7 @@ plugins/sdlc/
                     and register.tsx: the mod (band, panel, commit gate)
   tests/            the mod's tests (make test)
   types/            the mod's state contract
-  profiles/         stack profiles: Makefile commands per stack; files/ holds shared lint configs
+  profiles/         stack profiles: entry-point commands per stack (Makefile or mise); files/ holds shared lint configs
   scripts/sdlc.py   reads .sdlc.yml, renders derived files, moves phases (stdlib only)
   skills/           vendored skills, never edited by hand
   templates/        AGENTS.md block, one snippet per module

@@ -23,11 +23,11 @@ Settled in a grilling session on 2026-11-12. Goal: make personal AI-assisted pro
 
 ## Modules
 
-- `core`, always on: AGENTS.md, uniform Makefile (`dev`, `test`, `lint`, `build`), guardrails:
+- `core`, always on: AGENTS.md, uniform entry points (`dev`, `test`, `lint`, `build`), guardrails:
   - no `.env*` access (`.env.example` allowed);
   - push allowed except to `main` and except tags, which need the user's explicit request;
   - no destructive docker commands;
-  - stop check `make lint test` (can be disabled);
+  - stop check, lint then test (can be disabled);
   - `.github/workflows/security.yml`: Trivy filesystem scan of every lockfile (HIGH/CRITICAL with a fix fails the run) and gitleaks on the history, on push to `main`, on PRs and weekly; not a required check, which would block trunk-based pushes: a failure mails the owner;
   - `.github/dependabot.yml`: weekly PRs for the profile's ecosystem, GitHub Actions and the Docker base image. Actions are pinned by commit SHA (Node 20 runners are gone since 2026-09-16, so stale majors break).
 - `GLOSSARY.md` in core (2026-11-19, after Matt Pocock's own workflow): the project's dictionary, its domain terms plus the user's own words for them (`_User says_`), kept current in every phase; the spec phase always grills with `grill-with-docs`. This replaced the `decisions` module, dropped from older `.sdlc.yml` files. From the same video: the user drives the grilling (one question at a time, stop when aligned), feel questions go to `prototype`, `/compact` after the spec, ADRs proposed rather than written, few code comments, and retro turns review remarks into ratcheted lint rules first.
@@ -63,6 +63,10 @@ Human docs (`docs/**`, BACKLOG, CHANGELOG, GLOSSARY, README; not AGENTS/CLAUDE) 
 - Trunk-based on `main`, light protection (no force-push, no deletion). Branches and PRs (merge commit, no squash) only with the `pr` module.
 - Commits: `Scope: imperative description`, optional milestone prefix (`M11.1: ...`).
 - Release: the AI proposes the semver bump and the CHANGELOG entry; the user approves.
+
+## Task runner
+
+The entry points live in a Makefile (`runner: make`, the default: nothing to install) or in `mise.toml` tasks (`runner: mise`, added 2026-12-13 for a user who likes mise). Both are rendered from the same profile commands and written once, then the user's. With mise, the runtime versions stay in the version files below, which mise is told to read (`idiomatic_version_file_enable_tools`), so there is one source; `[tools]` stays empty. CI keeps the profiles' setup steps and adds `jdx/mise-action` with `install: false` to run the tasks. A local `mise.toml` must be trusted once (`mise trust`, run by init); the action trusts the checkout.
 
 ## Stack profiles
 

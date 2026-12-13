@@ -26,7 +26,7 @@ Run the new phase, following AGENTS.md:
 |---|---|
 | spec | `sdlc:grill-with-docs`, then `sdlc:to-spec` |
 | plan | `sdlc:to-tickets` |
-| implement | Work the tickets frontier first, or the item itself without the plan module; use `sdlc:tdd` when the tdd module is on. `make lint test` must pass. |
+| implement | Work the tickets frontier first, or the item itself without the plan module; use `sdlc:tdd` when the tdd module is on. Lint and test must pass (the check command in AGENTS.md). |
 | review | the built-in `code-review` skill on the item's diff |
 | commit | propose the commit message(s) following the conventions, commit on approval, mark tickets `done` |
 

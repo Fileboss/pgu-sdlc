@@ -8,6 +8,7 @@ tags: [backlog, sdlc]
 ## In progress
 
 - Stages (branch `stage-mockup-v0-product`): `stage: mockup|v0|product` in `.sdlc.yml` masks the modules that do not apply yet; `/sdlc:stage` moves between them with the transition work. Replaces the "Done is empty" 80/20 boundary.
+- Task runner choice (same branch): `runner: make|mise` in `.sdlc.yml`; mise renders `mise.toml` tasks that read the runtime versions from the version files, CI runs them through `jdx/mise-action`.
 
 ## To do
 

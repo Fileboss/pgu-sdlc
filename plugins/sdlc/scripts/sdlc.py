@@ -2,13 +2,13 @@
 """Project-side helper of the sdlc plugin.
 
 .sdlc.yml is the single source of truth. This script reads it and renders the
-files derived from it (AGENTS.md managed block, CLAUDE.md import, Makefile,
+files derived from it (AGENTS.md managed block, CLAUDE.md import, Makefile or mise.toml,
 BACKLOG.md, .sdlc/state.json). Hooks and commands call it; the mod panel will
 too. Standard library only: macOS ships Python 3.9 without PyYAML, so .sdlc.yml
 stays a flat subset of YAML (scalars and lists) parsed below.
 
 Usage:
-  sdlc.py init --profiles python-uv[:dir],... --modules spec,plan,... [--gates commit|all|none] [--stage mockup|v0|product] [--force]
+  sdlc.py init --profiles python-uv[:dir],... --modules spec,plan,... [--gates commit|all|none] [--stage mockup|v0|product] [--runner make|mise] [--force]
   sdlc.py render
   sdlc.py get <key>
   sdlc.py status [--json]
@@ -35,7 +35,10 @@ MODULES = [
 # Folded into core: dropped from an older .sdlc.yml instead of refused.
 RETIRED = {"decisions"}
 # A project without a stage key predates stages: it keeps its full workflow.
-DEFAULTS = {"version": 1, "profiles": [], "modules": [], "gates": "commit", "stop_check": True, "stage": "product"}
+DEFAULTS = {"version": 1, "profiles": [], "modules": [], "gates": "commit", "stop_check": True, "stage": "product",
+            "runner": "make"}
+# The task runner behind the uniform entry points: a Makefile, or mise tasks.
+RUNNERS = ("make", "mise")
 GATES = ("commit", "all", "none")
 # How far along the project is. The modules are the target workflow; the stage
 # masks the part of it that does not apply yet, without rewriting the list.
@@ -107,6 +110,8 @@ def dump_config(cfg):
         "stop_check: {stop_check}\n"
         "# Project stage: mockup (front-end demo, no cycle), v0 (road to the first version), product.\n"
         "stage: {stage}\n"
+        "# Task runner for dev, test, lint, build: make (Makefile) or mise (mise.toml tasks).\n"
+        "runner: {runner}\n"
     ).format(
         version=cfg["version"],
         profiles=lst(cfg["profiles"]),
@@ -115,6 +120,7 @@ def dump_config(cfg):
         gates=cfg["gates"],
         stop_check=str(cfg["stop_check"]).lower(),
         stage=cfg["stage"],
+        runner=cfg["runner"],
     )
 
 
@@ -127,6 +133,8 @@ def load_config():
         die("gates takes commit, all or none")
     if cfg["stage"] not in STAGES:
         die("stage takes mockup, v0 or product")
+    if cfg["runner"] not in RUNNERS:
+        die("runner takes make or mise")
     cfg["modules"] = [m for m in cfg["modules"] if m not in RETIRED]
     unknown = [m for m in cfg["modules"] if m not in MODULES]
     if unknown:
@@ -201,6 +209,7 @@ def render_block(cfg):
     core = read(os.path.join(templates, "core.md")).format(
         profiles=profiles,
         modules=modules,
+        commands=commands_text(cfg),
         stage=read(os.path.join(templates, "stage-" + cfg["stage"] + ".md")).strip(),
         cycle=cycle,
     )
@@ -210,6 +219,26 @@ def render_block(cfg):
         if mod in active:
             parts.append(read(os.path.join(templates, "modules", mod + ".md")).strip())
     return BEGIN + "\n" + "\n\n".join(parts) + "\n" + END
+
+
+def run(cfg, target):
+    return ("make " if cfg["runner"] == "make" else "mise run ") + target
+
+
+def check_command(cfg):
+    """The lint-and-test run the stop check, CI and AGENTS.md share."""
+    return "make lint test" if cfg["runner"] == "make" else "mise run lint && mise run test"
+
+
+def commands_text(cfg):
+    where = "Makefile" if cfg["runner"] == "make" else "mise.toml task"
+    text = ("Use the {} entry points, never the underlying tools directly: {}.\n"
+            "Run `{}` before declaring work done (not in the mockup stage).").format(
+        where, ", ".join("`{}`".format(run(cfg, t)) for t in TARGETS), check_command(cfg))
+    if cfg["runner"] == "mise":
+        text += ("\nmise reads the runtime versions from the version files (`.nvmrc`, `.python-version`, "
+                 "`.java-version`): never pin a runtime in mise.toml's `[tools]`, which would be a second source.")
+    return text
 
 
 def render_agents(cfg):
@@ -235,6 +264,24 @@ def render_claude_md():
         write("CLAUDE.md", "@AGENTS.md\n\n" + read("CLAUDE.md"))
 
 
+def target_commands(cfg, target):
+    """Each profile's command for a target, run from its subdir. A leading @
+    (make's silent recipe) is kept first on the line for make to strip."""
+    cmds = []
+    for spec in cfg["profiles"]:
+        name, _, subdir = spec.partition(":")
+        cmd = load_profile(name).get(target)
+        if cmd and subdir:
+            silent = "@" if cmd.startswith("@") else ""
+            cmd = "{}cd {} && {}".format(silent, subdir, cmd.lstrip("@"))
+        if cmd:
+            cmds.append(cmd)
+    if target == "dev" and len(cmds) > 1:
+        # Dev servers run side by side; Ctrl-C stops them all.
+        cmds = ["trap 'kill 0' INT; " + " & ".join("(" + c.lstrip("@") + ")" for c in cmds) + " & wait"]
+    return cmds
+
+
 def render_makefile(cfg):
     if os.path.exists("Makefile"):
         return False
@@ -242,23 +289,32 @@ def render_makefile(cfg):
              "# Edit freely: sdlc never overwrites an existing Makefile.",
              ".PHONY: " + " ".join(TARGETS), ""]
     for target in TARGETS:
-        cmds = []
-        for spec in cfg["profiles"]:
-            name, _, subdir = spec.partition(":")
-            cmd = load_profile(name).get(target)
-            if cmd and subdir:
-                # A leading @ (silent recipe) must stay first on the line.
-                silent = "@" if cmd.startswith("@") else ""
-                cmd = "{}cd {} && {}".format(silent, subdir, cmd.lstrip("@"))
-            if cmd:
-                cmds.append(cmd)
-        if target == "dev" and len(cmds) > 1:
-            # Dev servers run side by side; Ctrl-C stops them all.
-            cmds = ["trap 'kill 0' INT; " + " & ".join("(" + c.lstrip("@") + ")" for c in cmds) + " & wait"]
         lines.append(target + ":")
-        lines.extend("\t" + c for c in cmds)
+        lines.extend("\t" + c for c in target_commands(cfg, target))
         lines.append("")
     write("Makefile", "\n".join(lines))
+    return True
+
+
+def render_mise(cfg):
+    """mise.toml tasks for the same entry points. Runtimes stay in the version
+    files CI reads; mise is told to read them rather than pin its own."""
+    if os.path.exists("mise.toml"):
+        return False
+    runtimes = sorted({load_profile(s.split(":")[0]).get("runtime") for s in cfg["profiles"]} & set(VERSION_FILE))
+    lines = ["# Uniform entry points (generated by sdlc for profiles: {}).".format(", ".join(cfg["profiles"])),
+             "# Edit freely: sdlc never overwrites an existing mise.toml.", ""]
+    if runtimes:
+        lines += ["[settings]", "# Runtime versions come from the version files (.nvmrc, .python-version, ...).",
+                  "idiomatic_version_file_enable_tools = [{}]".format(", ".join('"{}"'.format(r) for r in runtimes)), ""]
+    literal = "'" * 3  # TOML literal strings: the commands hold both kinds of quotes
+    for target in TARGETS:
+        cmds = [literal + c.lstrip("@") + literal for c in target_commands(cfg, target)]
+        lines.append("[tasks.{}]".format(target))
+        lines.append("run = " + (cmds[0] if len(cmds) == 1 else "[" + ", ".join(cmds) + "]") if cmds
+                     else "run = 'echo \"no {} command for these profiles\"'".format(target))
+        lines.append("")
+    write("mise.toml", "\n".join(lines))
     return True
 
 
@@ -313,7 +369,15 @@ def render_workflows(cfg):
             name, _, subdir = spec.partition(":")
             snippet = read(os.path.join(PLUGIN_ROOT, "profiles", "ci", name + ".yml"))
             steps.append(snippet.replace("{dir}", subdir + "/" if subdir else "").rstrip("\n"))
-        write(ci, read(os.path.join(github, "ci.yml")).replace("{setup}", "\n".join(steps)))
+        if cfg["runner"] == "mise":
+            # Runtimes come from the profiles' setup steps; mise only runs the tasks.
+            check = ("      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0\n"
+                     "        with:\n          install: false\n"
+                     "      - run: mise run lint && mise run test\n        env:\n          MISE_AUTO_INSTALL: \"false\"")
+        else:
+            check = "      - run: make lint test"
+        text = read(os.path.join(github, "ci.yml")).replace("{setup}", "\n".join(steps))
+        write(ci, text.replace("{check}", check))
         made.append(ci)
     security = os.path.join(".github", "workflows", "security.yml")
     if not os.path.exists(security):
@@ -406,13 +470,14 @@ def render(cfg):
     workflows = render_workflows(cfg)
     copied, differs = render_profile_files(cfg)
     copied += render_version_files(cfg)
-    made = render_makefile(cfg)
+    runner_file = "Makefile" if cfg["runner"] == "make" else "mise.toml"
+    made = render_makefile(cfg) if cfg["runner"] == "make" else render_mise(cfg)
     if not os.path.exists("BACKLOG.md"):
         write("BACKLOG.md", read(os.path.join(PLUGIN_ROOT, "templates", "BACKLOG.md")))
     if not os.path.exists(STATE):
         write(STATE, json.dumps({"item": None, "phase": None, "quick": False}, indent=2) + "\n")
     ensure_lines(".gitignore", [".env", ".env.*", "!.env.example"])
-    print("rendered AGENTS.md, CLAUDE.md" + (", Makefile" if made else " (Makefile kept)")
+    print("rendered AGENTS.md, CLAUDE.md" + (", " + runner_file if made else " ({} kept)".format(runner_file))
           + "".join(", " + w for w in workflows + copied))
     for line in differs:
         print("differs from sdlc: " + line)
@@ -428,6 +493,7 @@ def cmd_init(args):
     cfg["modules"] = [m for m in args.modules.split(",") if m]
     cfg["gates"] = args.gates
     cfg["stage"] = args.stage
+    cfg["runner"] = args.runner
     write(CONFIG, dump_config(cfg))
     render(load_config())
 
@@ -565,6 +631,7 @@ def cmd_status(args):
             "modules": cfg["modules"],
             "allModules": MODULES,
             "stage": cfg["stage"],
+            "runner": cfg["runner"],
             "gates": gates(cfg),
             "phases": item_phases(cfg, state),
             "item": state.get("item"),
@@ -575,6 +642,7 @@ def cmd_status(args):
         return
     print("profiles: " + (", ".join(cfg["profiles"]) or "none"))
     print("stage:    " + cfg["stage"])
+    print("runner:   " + cfg["runner"])
     waiting = [m for m in cfg["modules"] if m not in active_modules(cfg)]
     print("modules:  " + (", ".join(cfg["modules"]) or "none")
           + (" (not at this stage: {})".format(", ".join(waiting)) if waiting else ""))
@@ -594,6 +662,7 @@ def main():
     p.add_argument("--modules", default="")
     p.add_argument("--gates", default="commit", choices=GATES)
     p.add_argument("--stage", default="product", choices=STAGES)
+    p.add_argument("--runner", default="make", choices=RUNNERS)
     p.add_argument("--force", action="store_true")
     sub.add_parser("render")
     p = sub.add_parser("get")
